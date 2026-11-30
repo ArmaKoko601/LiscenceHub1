@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Connexion · LicenseHub{% endblock %}
+{% block content %}
+<section class="login-wrap">
+  <div class="login-card">
+    <div class="eyebrow">ESPACE SÉCURISÉ</div>
+    <h1>Bon retour.</h1>
+    <p class="muted">Connecte-toi à ton espace administrateur LicenseHub.</p>
+    <form method="post" class="form-stack">
+      <label>Identifiant<input name="username" autocomplete="username" required autofocus></label>
+      <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary btn-wide" type="submit">Se connecter <span>→</span></button>
+    </form>
+  </div>
+</section>
+{% endblock %}

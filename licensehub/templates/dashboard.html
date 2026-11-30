@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · LicenseHub{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">ESPACE ADMINISTRATEUR</div><h1>Dashboard</h1><p class="muted">Bienvenue, {{ session.get('username') }}. Voici l'état de tes licences.</p></div>
+  <div class="status-pill"><i></i> Système opérationnel</div>
+</div>
+
+<section class="stats-grid">
+  <article class="stat-card"><div class="stat-label">Total des licences</div><div class="stat-value">{{ stats.total }}</div><div class="stat-foot">Toutes formules confondues</div></article>
+  <article class="stat-card"><div class="stat-label">Disponibles</div><div class="stat-value">{{ stats.unused }}</div><div class="stat-foot">En attente d'activation</div></article>
+  <article class="stat-card"><div class="stat-label">Actives</div><div class="stat-value">{{ stats.active }}</div><div class="stat-foot">Déjà activées</div></article>
+  <article class="stat-card"><div class="stat-label">Révoquées</div><div class="stat-value">{{ stats.revoked }}</div><div class="stat-foot">Accès désactivés</div></article>
+</section>
+
+<section class="panel create-panel">
+  <div class="section-title"><div><div class="eyebrow">GÉNÉRATEUR</div><h2>Créer des licences</h2></div><span class="chip">NOUVELLES CLÉS</span></div>
+  <form method="post" action="{{ url_for('create_licenses') }}" class="generator-form">
+    <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token','') }}">
+    <label>Type de licence<select name="plan">{% for plan in plans %}<option value="{{ plan }}" {% if plan == 'Lifetime' %}selected{% endif %}>{{ plan }}</option>{% endfor %}</select></label>
+    <label>Quantité<input type="number" name="quantity" min="1" max="100" value="5" required></label>
+    <label>Email client <span class="optional">(facultatif, pour une clé unique)</span><input type="email" name="email" placeholder="client@exemple.com"></label>
+    <button class="btn btn-primary" type="submit">＋ Générer les clés</button>
+  </form>
+  <p class="hint">Les clés sont créées immédiatement. L'email nécessite une configuration SMTP sur le serveur.</p>
+</section>
+
+<section class="panel">
+  <div class="section-title"><div><div class="eyebrow">INVENTAIRE</div><h2>Licences récentes</h2></div><span class="muted small">100 dernières</span></div>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Clé</th><th>Formule</th><th>Statut</th><th>Client</th><th>Expiration</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for lic in licenses %}
+      <tr>
+        <td><code>{{ lic.license_key }}</code></td>
+        <td>{{ lic.plan }}</td>
+        <td><span class="badge {{ lic.status }}">{{ {'unused':'Disponible','active':'Active','revoked':'Révoquée'}.get(lic.status, lic.status) }}</span></td>
+        <td>{{ lic.customer_email or '—' }}</td>
+        <td>{{ lic.expires_at[:10] if lic.expires_at else 'Jamais' }}</td>
+        <td class="actions">
+          {% if lic.status == 'active' %}
+          <form method="post" action="{{ url_for('reset_license', license_id=lic.id) }}" onsubmit="return confirm('Réinitialiser l’appareil associé à cette licence ?')">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token','') }}"><button class="text-btn" type="submit">Réinitialiser</button>
+          </form>
+          {% endif %}
+          {% if lic.status != 'revoked' %}
+          <form method="post" action="{{ url_for('revoke_license', license_id=lic.id) }}" onsubmit="return confirm('Révoquer définitivement cette licence ?')">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token','') }}"><button class="text-btn danger" type="submit">Révoquer</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="empty">Aucune licence pour le moment. Génère tes premières clés ci-dessus.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}
